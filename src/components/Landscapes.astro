@@ -6,13 +6,18 @@ import tide from '../assets/tidal-green.webp';
 import forest from '../assets/cloud-forest.webp';
 import bay from '../assets/frozen-bay.webp';
 import { Image } from 'astro:assets';
+import valleySea from '../assets/sea/river-valley.webp';
+import reachSea from '../assets/sea/meandering-reach.webp';
+import tideSea from '../assets/sea/tidal-green.webp';
+import forestSea from '../assets/sea/cloud-forest.webp';
+import baySea from '../assets/sea/frozen-bay.webp';
 
 const islands = [
-  [river, 'River Valley', 'Spring blossoms line the river as it winds through a restored island and spills into the sea.'],
-  [reach, 'Meandering Reach', 'A river cuts through autumn groves of gold and orange trees.'],
-  [tide, 'Tidal Green', 'Low islands of forest and sand surround a blue tidal inlet.'],
-  [forest, 'Cloud Forest', 'A dense green canopy reconnects the forest on both banks.'],
-  [bay, 'Frozen Bay', 'Fir trees stand in snow around a glacial lake.'],
+  [river, valleySea, 'River Valley', 'Spring blossoms line the river as it winds through a restored island and spills into the sea.'],
+  [reach, reachSea, 'Meandering Reach', 'A river cuts through autumn groves of gold and orange trees.'],
+  [tide, tideSea, 'Tidal Green', 'Low islands of forest and sand surround a blue tidal inlet.'],
+  [forest, forestSea, 'Cloud Forest', 'A dense green canopy reconnects the forest on both banks.'],
+  [bay, baySea, 'Frozen Bay', 'Fir trees stand in snow around a glacial lake.'],
 ] as const;
 ---
 <section class="hero" aria-label="Terra island landscapes" aria-roledescription="carousel">
@@ -25,8 +30,8 @@ const islands = [
       <a href="#gameplay" class="cta">Explore gameplay <Icon name="down" /></a>
     </div>
     <div class="scene">
-      {islands.map(([src, name, alt], index) => (
-        <div class:list={['island', { active: !index }]} data-name={name} aria-hidden={!!index}>
+      {islands.map(([src, sea, name, alt], index) => (
+        <div class:list={['island', { active: !index }]} data-coast={sea.src} data-name={name} aria-hidden={!!index}>
           <Image src={src} alt={alt} widths={[640, 960, 1440, 1800]} sizes="(max-width: 800px) 100vw, 65vw"
             loading={index ? 'lazy' : 'eager'} fetchpriority={index ? 'low' : 'high'} quality={88} />
         </div>
@@ -36,33 +41,53 @@ const islands = [
       <button class="circle" aria-label="Previous biome"><Icon name="prev" /></button>
       <div class="caption" aria-live="polite" aria-atomic="true">
         <span class="counter">Biome <span>01</span> / {String(islands.length).padStart(2, '0')}</span>
-        <span class="name">{islands[0][1]}</span>
+        <span class="name">{islands[0][2]}</span>
       </div>
       <button class="circle" aria-label="Next biome"><Icon name="next" /></button>
     </div>
   </div>
+  <canvas hidden aria-hidden="true"></canvas>
 </section>
 <script>
+  import { ocean } from './sea';
   const islands = Array.from(document.querySelectorAll<HTMLElement>('.island'));
   const controls = document.querySelector<HTMLElement>('.switcher')!;
   const [prev, next] = controls.querySelectorAll('button');
+  const scene = document.querySelector<HTMLElement>('.scene')!;
+  const setCoast = ocean(document.querySelector('.hero canvas')!, scene);
   let current = 0;
-  function show(delta: number) {
+  async function show(delta: number) {
     current = (current + delta + islands.length) % islands.length;
+    const island = islands[current];
+    const image = island.querySelector('img')!;
+    // Keep the last island on screen until the incoming art is ready. In
+    // particular, don't cut its silhouette out of the sea before first paint.
+    image.loading = 'eager';
+    try {
+      await image.decode();
+    } catch {
+      if (!image.naturalWidth) return;
+    }
+    if (island !== islands[current]) return;
+    if (delta) scene.classList.add('switching');
     islands.forEach((island, i) => {
       island.classList.toggle('active', i === current);
       island.setAttribute('aria-hidden', String(i !== current));
     });
     controls.querySelector('.counter span')!.textContent = String(current + 1).padStart(2, '0');
     controls.querySelector('.name')!.textContent = islands[current].dataset.name!;
+    setCoast?.(island.dataset.coast!);
   }
+  void show(0);
   prev.onclick = () => show(-1);
   next.onclick = () => show(1);
   controls.hidden = false;
 </script>
 <style>
   .hero { position: relative; isolation: isolate; overflow: clip; background: #0b303b; }
-  .ocean, .hero::after { position: absolute; inset: 0; pointer-events: none; }
+  .ocean, .hero::after, canvas { position: absolute; inset: 0; pointer-events: none; }
+  canvas { width: 100%; height: 100%; }
+  .switcher { z-index: 1; }
   .ocean {
     z-index: -2; background: url('../assets/water.webp') center / max(100%, 950px) auto repeat-y;
     opacity: .64; filter: saturate(.85) hue-rotate(-12deg);
@@ -80,10 +105,18 @@ const islands = [
   .cta:hover { background: #d0f5b9; transform: translateY(-2px); }
   .scene { position: absolute; width: min(62%, 94vh); left: 76%; top: 49%; transform: translate(-50%,-50%); aspect-ratio: 1; pointer-events: none; }
   .island {
-    position: absolute; inset: 0; opacity: 0; transform: scale(.96); transition: opacity .6s ease, transform .8s ease;
+    position: absolute; inset: 0; opacity: 0; transition: opacity .6s linear;
     mask-image: radial-gradient(ellipse closest-side, black 74%, #000e 86%, transparent 100%);
   }
-  .island.active { opacity: 1; transform: none; }
+  .island.active { opacity: 1; }
+  .hero:has(canvas:not([hidden])) .island {
+    mask-image: radial-gradient(ellipse closest-side, black 89%, transparent 100%);
+  }
+  @supports (transition-behavior: allow-discrete) {
+    .island { transition: opacity .6s linear, display .6s allow-discrete; }
+    .island:not(.active) { display: none; }
+    @starting-style { .switching .island.active { opacity: 0; } }
+  }
   .island img { width: 100%; filter: saturate(1.08); }
   .switcher:not([hidden]) { position: absolute; top: min(49% + min(29vw, 43vh), 100% - 88px); left: 76%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
   .caption { text-align: center; min-width: 10.6rem; }
