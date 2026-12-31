@@ -3,6 +3,8 @@ import Page from '../layouts/Page.astro';
 import Landscapes from '../components/Landscapes.astro';
 import Restoration from '../components/Restoration.astro';
 import Gallery from '../components/Gallery.astro';
+import { Image } from 'astro:assets';
+import sanctuary from '../assets/sanctuary-landscape.webp';
 import { gallery } from '../gallery';
 import { base, description, faq } from '../site';
 
@@ -15,7 +17,7 @@ const schema = {
     author: { '@type': 'Person', name: 'Jonathan Taveras' },
     applicationCategory: 'GameApplication', genre: ['Strategy', 'Simulation'],
     gamePlatform: ['iPhone', 'iPad'], operatingSystem: ['iOS 26+', 'iPadOS 26+'],
-    keywords: ['island restoration game', 'nature strategy game', 'rewilding', 'wildlife habitats', 'iOS'],
+    keywords: ['island restoration game', 'nature strategy game', 'Terra Journey', 'offline game', 'rewilding', 'wildlife habitats', 'iOS'],
   }, {
     '@type': 'FAQPage', mainEntity: faq.map(([name, text]) => ({
       '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text },
@@ -27,6 +29,15 @@ const schema = {
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\u003c')} />
   <Landscapes />
   <Restoration />
+  <section class="shell journey panel" aria-labelledby="journey-title">
+    <Image src={sanctuary} alt="A waterfall, footbridge and flowering banks in a growing Sanctuary" loading="lazy" widths={[540, 800, 1120]} sizes="(max-width: 800px) 100vw, 48vw" />
+    <div>
+      <p class="eyebrow">Terra Journey</p>
+      <h2 id="journey-title">A home that <em>grows.</em></h2>
+      <p>Follow the trail from River Valley to the mangroves of Coral Archipelago and the rains of Golden Savannah. Each island takes shape when you first reach it.</p>
+      <p>With every chapter you finish, a little more of your Sanctuary comes to life. Visit between islands to check your weekly goals or set out on a seasonal expedition.</p>
+    </div>
+  </section>
   <Gallery />
   <section id="faq" class="shell panel" aria-labelledby="questions">
     <div>
@@ -44,6 +55,13 @@ const schema = {
   </section>
 </Page>
 <style>
+  .journey { display: grid; grid-template-columns: 1.1fr 1fr; gap: 8%; align-items: center; border-top: 1px solid var(--line); }
+  .journey img { width: 100%; border-radius: 26px; }
+  .journey p:not(.eyebrow) { color: var(--muted); max-width: 48ch; line-height: 1.75; margin-top: 1.2em; }
+  @media (max-width: 800px) {
+    .journey { grid-template-columns: 1fr; gap: 32px; }
+    .journey img { order: 1; }
+  }
   #faq { display: grid; grid-template-columns: 1fr 1.6fr; gap: 30px; }
   details { border-bottom: 1px solid var(--line); }
   summary { display: flex; align-items: center; justify-content: space-between; gap: 1em; list-style: none; font-size: clamp(1rem, 1.4vw, 1.25rem); padding-block: 22px; font-weight: 480; }

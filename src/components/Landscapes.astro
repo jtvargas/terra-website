@@ -5,12 +5,16 @@ import reach from '../assets/meandering-reach.webp';
 import tide from '../assets/tidal-green.webp';
 import forest from '../assets/cloud-forest.webp';
 import bay from '../assets/frozen-bay.webp';
+import coral from '../assets/coral-archipelago.webp';
+import savannah from '../assets/golden-savannah.webp';
 import { Image } from 'astro:assets';
 import valleySea from '../assets/sea/river-valley.webp';
 import reachSea from '../assets/sea/meandering-reach.webp';
 import tideSea from '../assets/sea/tidal-green.webp';
 import forestSea from '../assets/sea/cloud-forest.webp';
 import baySea from '../assets/sea/frozen-bay.webp';
+import coralSea from '../assets/sea/coral-archipelago.webp';
+import savannahSea from '../assets/sea/golden-savannah.webp';
 
 const islands = [
   [river, valleySea, 'River Valley', 'Spring blossoms line the river as it winds through a restored island and spills into the sea.'],
@@ -18,6 +22,8 @@ const islands = [
   [tide, tideSea, 'Tidal Green', 'Low islands of forest and sand surround a blue tidal inlet.'],
   [forest, forestSea, 'Cloud Forest', 'A dense green canopy reconnects the forest on both banks.'],
   [bay, baySea, 'Frozen Bay', 'Fir trees stand in snow around a glacial lake.'],
+  [coral, coralSea, 'Coral Archipelago', 'Four forested islands shelter a network of blue straits.'],
+  [savannah, savannahSea, 'Golden Savannah', 'Golden trees flank a winding river and a waterfall at the edge of the savannah.'],
 ] as const;
 ---
 <section class="hero" aria-label="Terra island landscapes" aria-roledescription="carousel">
@@ -26,7 +32,7 @@ const islands = [
     <div class="intro">
       <p class="eyebrow"><Icon name="leaf" />For iPhone &amp; iPad</p>
       <h1>Bring an island<br /><em>back to life.</em></h1>
-      <p class="summary">Terra is a quiet strategy game about restoring rivers, growing forests and bringing wildlife home.</p>
+      <p class="summary">Restore rivers, grow forests and bring wildlife home across 420 landscapes in this quiet strategy game.</p>
       <a href="#gameplay" class="cta">Explore gameplay <Icon name="down" /></a>
     </div>
     <div class="scene">
