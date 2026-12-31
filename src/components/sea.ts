@@ -1,13 +1,30 @@
 import fragment from './sea.frag?raw';
 import waveTile from '../assets/sea/waves.webp';
 
+const capacity = 6;
+const lifetime = 2.2;
 const vertex = `#version 300 es
 uniform vec4 framing;
+uniform highp sampler2D coast;
+uniform float time;
+uniform int count;
+uniform vec4 drops[${capacity}];
+flat out vec4 rings[${capacity}];
 out vec2 uv;
 out vec2 island;
 void main() {
     uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
     island = uv * framing.xy + framing.zw;
+    // Test the origin against the same coastline as the fragment shader.
+    // Three vertices per draw, no GPU readback or CPU copy of the map.
+    for (int i = 0; i < count; ++i) {
+        vec2 origin = drops[i].xy * framing.xy + framing.zw;
+        float age = time - drops[i].z;
+        vec2 field = textureLod(coast, origin / 1.5 + 0.5, 0.0).ra;
+        float strength = field.y > 0.8 ? smoothstep(0.02, 0.11, field.x) * drops[i].w : 0.0;
+        rings[i] = vec4(origin * vec2(1.0, 1.58), age,
+                        strength * (1.0 - smoothstep(0.0, ${lifetime}, age)));
+    }
     gl_Position = vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
 }`;
 
@@ -139,6 +156,55 @@ function createRenderer(canvas: HTMLCanvasElement, scene: HTMLElement, waves: HT
   const blend = uniform('blend');
   const framing = uniform('framing');
   const portrait = uniform('portrait');
+  const drops = uniform('drops[0]');
+  const count = uniform('count');
+  const impulses = new Float32Array(capacity * 4);
+  let used = 0;
+  let next = 0;
+  let now = 0;
+  let lastDrop = -Infinity;
+  let lastPress = -Infinity;
+  const stage = canvas.parentElement!;
+
+  function disturb(event: PointerEvent) {
+    if (canvas.hidden || !event.isPrimary || (event.target as Element).closest('a, button')) return;
+    const press = event.type === 'pointerdown';
+    const hover = !press && !event.buttons;
+    if (press) {
+      if (event.button !== 0 || now - lastPress < 0.08) return;
+      lastPress = now;
+    } else if (now - lastDrop < (hover ? 0.15 : 0.10)) return;
+    const rect = stage.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    if (x < 0 || x > rect.width || y < 0 || y > rect.height) return;
+    if (!press && used) {
+      const prev = (next + capacity - 1) % capacity * 4;
+      const dx = x - impulses[prev] * rect.width;
+      const dy = y - impulses[prev + 1] * rect.height;
+      const spacing = hover ? 22 : 12;
+      if (dx * dx + dy * dy < spacing * spacing) return;
+    }
+    const offset = next * 4;
+    impulses[offset] = x / rect.width;
+    impulses[offset + 1] = y / rect.height;
+    impulses[offset + 2] = lastDrop = now;
+    impulses[offset + 3] = press ? 1 : hover ? 0.44 : 0.7;
+    next = (next + 1) % capacity;
+    used = Math.min(used + 1, capacity);
+    gl!.uniform4fv(drops, impulses);
+    gl!.uniform1i(count, used);
+  }
+
+  function clearWake() {
+    if (!used) return;
+    used = next = 0;
+    lastDrop = lastPress = -Infinity;
+    gl!.uniform1i(count, 0);
+  }
+
+  stage.addEventListener('pointerdown', disturb, { passive: true });
+  stage.addEventListener('pointermove', disturb, { passive: true });
   const target = gl.TEXTURE_2D;
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
@@ -158,6 +224,7 @@ function createRenderer(canvas: HTMLCanvasElement, scene: HTMLElement, waves: HT
   // Measure only on layout changes, not while drawing. Cap total pixels rather
   // than multiplying a Retina display's whole viewport by its device scale.
   const resize = new ResizeObserver(() => {
+    clearWake();
     const stage = canvas.parentElement!.getBoundingClientRect();
     const box = scene.getBoundingClientRect();
     const { width, height } = stage;
@@ -175,6 +242,7 @@ function createRenderer(canvas: HTMLCanvasElement, scene: HTMLElement, waves: HT
   let changed = -1;
   return {
     swap(map: HTMLImageElement, clock: number) {
+      clearWake();
       unit = 3 - unit;
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.texImage2D(target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map);
@@ -183,10 +251,16 @@ function createRenderer(canvas: HTMLCanvasElement, scene: HTMLElement, waves: HT
       changed = changed < 0 ? clock - 0.6 : clock;
     },
     paint(clock: number) {
+      now = clock;
+      if (used && now - lastDrop >= lifetime) clearWake();
       gl.uniform1f(time, clock);
       gl.uniform1f(blend, Math.min(1, (clock - changed) / 0.6));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
-    dispose: () => resize.disconnect(),
+    dispose() {
+      resize.disconnect();
+      stage.removeEventListener('pointerdown', disturb);
+      stage.removeEventListener('pointermove', disturb);
+    },
   };
 }
