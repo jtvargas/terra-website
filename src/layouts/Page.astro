@@ -1,0 +1,61 @@
+---
+import '../styles/global.css';
+import { base, source, description as summary } from '../site';
+import Icon from '../components/Icon.astro';
+import roman from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
+import italic from '@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2?url';
+interface Props { title: string; description?: string; home?: boolean; noindex?: boolean }
+const { title, description = summary, home, noindex } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const cover = new URL(`${base}social.jpg`, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#09232a" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" type="image/png" sizes="64x64" href={`${base}favicon.png`} />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
+    <link rel="preload" as="font" href={roman} type="font/woff2" crossorigin />
+    {home && <link rel="preload" as="font" href={italic} type="font/woff2" crossorigin />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Terra" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={cover} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Terra’s River Valley island in spring, with flowering trees and a waterfall." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={cover} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class:list={['header', { home }]}>
+      <div class="shell nav">
+        <a class="brand" href={base} aria-label="Terra home"><img src={`${base}mark.png`} width="46" height="43" alt="" />Terra</a>
+        <nav aria-label="Main">
+          <a href={`${base}#gameplay`}>Gameplay</a>
+          <a href={`${base}#screenshots`}>Screenshots</a>
+          <a href={`${base}#faq`}>FAQ</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class:list={{ prose: !home }}><slot /></main>
+    <footer class="shell">
+      <a class="brand" href={base}><Icon name="leaf" />Terra</a>
+      <nav aria-label="Footer">
+        <a href={`${base}privacy/`}>Privacy</a><a href={`${base}support/`}>Support</a><a href={source}>Website source</a>
+      </nav>
+      <small>© {new Date().getFullYear()} Jonathan Taveras</small>
+    </footer>
+  </body>
+</html>

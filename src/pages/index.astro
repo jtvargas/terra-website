@@ -1,0 +1,56 @@
+---
+import Page from '../layouts/Page.astro';
+import Landscapes from '../components/Landscapes.astro';
+import Restoration from '../components/Restoration.astro';
+import Gallery from '../components/Gallery.astro';
+import { gallery } from '../gallery';
+import { base, description, faq } from '../site';
+
+const url = (path: string) => new URL(path, Astro.site).href;
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [{
+    '@type': 'VideoGame', name: 'Terra', description, url: url(base),
+    image: url(`${base}social.jpg`), screenshot: gallery.map(({image}) => url(image.src)),
+    author: { '@type': 'Person', name: 'Jonathan Taveras' },
+    applicationCategory: 'GameApplication', genre: ['Strategy', 'Simulation'],
+    gamePlatform: ['iPhone', 'iPad'], operatingSystem: ['iOS 26+', 'iPadOS 26+'],
+    keywords: ['island restoration game', 'nature strategy game', 'rewilding', 'wildlife habitats', 'iOS'],
+  }, {
+    '@type': 'FAQPage', mainEntity: faq.map(([name, text]) => ({
+      '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text },
+    })),
+  }],
+};
+---
+<Page home title="Terra — Island Restoration Strategy Game for iPhone & iPad">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\u003c')} />
+  <Landscapes />
+  <Restoration />
+  <Gallery />
+  <section id="faq" class="shell panel" aria-labelledby="questions">
+    <div>
+      <p class="eyebrow">FAQ</p>
+      <h2 id="questions">Questions</h2>
+    </div>
+    <div>
+      {faq.map(([question, answer]) => (
+        <details>
+          <summary>{question}</summary>
+          <p>{answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</Page>
+<style>
+  #faq { display: grid; grid-template-columns: 1fr 1.6fr; gap: 30px; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 1em; list-style: none; font-size: clamp(1rem, 1.4vw, 1.25rem); padding-block: 22px; font-weight: 480; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; color: var(--leaf); font-weight: 300; font-size: 1.6rem; line-height: 1; }
+  [open] summary::after { content: '−'; }
+  summary:hover { color: var(--leaf); }
+  details p { color: var(--muted); max-width: 62ch; margin-bottom: 1.6em; line-height: 1.75; }
+  @media (max-width: 800px) { #faq { grid-template-columns: 1fr; } }
+</style>

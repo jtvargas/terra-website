@@ -1,0 +1,106 @@
+---
+import Icon from './Icon.astro';
+import river from '../assets/river-valley.webp';
+import reach from '../assets/meandering-reach.webp';
+import tide from '../assets/tidal-green.webp';
+import forest from '../assets/cloud-forest.webp';
+import bay from '../assets/frozen-bay.webp';
+import { Image } from 'astro:assets';
+
+const islands = [
+  [river, 'River Valley', 'Spring blossoms line the river as it winds through a restored island and spills into the sea.'],
+  [reach, 'Meandering Reach', 'A river cuts through autumn groves of gold and orange trees.'],
+  [tide, 'Tidal Green', 'Low islands of forest and sand surround a blue tidal inlet.'],
+  [forest, 'Cloud Forest', 'A dense green canopy reconnects the forest on both banks.'],
+  [bay, 'Frozen Bay', 'Fir trees stand in snow around a glacial lake.'],
+] as const;
+---
+<section class="hero" aria-label="Terra island landscapes" aria-roledescription="carousel">
+  <div class="ocean" aria-hidden="true"></div>
+  <div class="shell stage">
+    <div class="intro">
+      <p class="eyebrow"><Icon name="leaf" />For iPhone &amp; iPad</p>
+      <h1>Bring an island<br /><em>back to life.</em></h1>
+      <p class="summary">Terra is a quiet strategy game about restoring rivers, growing forests and bringing wildlife home.</p>
+      <a href="#gameplay" class="cta">Explore gameplay <Icon name="down" /></a>
+    </div>
+    <div class="scene">
+      {islands.map(([src, name, alt], index) => (
+        <div class:list={['island', { active: !index }]} data-name={name} aria-hidden={!!index}>
+          <Image src={src} alt={alt} widths={[640, 960, 1440, 1800]} sizes="(max-width: 800px) 100vw, 65vw"
+            loading={index ? 'lazy' : 'eager'} fetchpriority={index ? 'low' : 'high'} quality={88} />
+        </div>
+      ))}
+    </div>
+    <div class="switcher" hidden>
+      <button class="circle" aria-label="Previous biome"><Icon name="prev" /></button>
+      <div class="caption" aria-live="polite" aria-atomic="true">
+        <span class="counter">Biome <span>01</span> / {String(islands.length).padStart(2, '0')}</span>
+        <span class="name">{islands[0][1]}</span>
+      </div>
+      <button class="circle" aria-label="Next biome"><Icon name="next" /></button>
+    </div>
+  </div>
+</section>
+<script>
+  const islands = Array.from(document.querySelectorAll<HTMLElement>('.island'));
+  const controls = document.querySelector<HTMLElement>('.switcher')!;
+  const [prev, next] = controls.querySelectorAll('button');
+  let current = 0;
+  function show(delta: number) {
+    current = (current + delta + islands.length) % islands.length;
+    islands.forEach((island, i) => {
+      island.classList.toggle('active', i === current);
+      island.setAttribute('aria-hidden', String(i !== current));
+    });
+    controls.querySelector('.counter span')!.textContent = String(current + 1).padStart(2, '0');
+    controls.querySelector('.name')!.textContent = islands[current].dataset.name!;
+  }
+  prev.onclick = () => show(-1);
+  next.onclick = () => show(1);
+  controls.hidden = false;
+</script>
+<style>
+  .hero { position: relative; isolation: isolate; overflow: clip; background: #0b303b; }
+  .ocean, .hero::after { position: absolute; inset: 0; pointer-events: none; }
+  .ocean {
+    z-index: -2; background: url('../assets/water.webp') center / max(100%, 950px) auto repeat-y;
+    opacity: .64; filter: saturate(.85) hue-rotate(-12deg);
+  }
+  .hero::after {
+    content: ''; z-index: -1;
+    background: linear-gradient(90deg, #061c22ed, #08262cc7 28%, #0d3b4020 67%), linear-gradient(#061b24b5, transparent 32%, transparent 64%, var(--night));
+  }
+  .stage { position: relative; display: flex; align-items: center; min-height: max(720px, 100svh); padding-block: 115px; }
+  .intro { width: 52%; z-index: 1; }
+  .eyebrow { gap: 10px; margin-bottom: 30px; color: #c5e9b7; }
+  h1 { font-size: min(6.65vw, 6.5rem); letter-spacing: -.05em; line-height: .99; }
+  .summary { font-size: clamp(1.05rem, 1.37vw, 1.33rem); line-height: 1.6; color: #d3e3df; max-width: 24em; text-wrap: pretty; margin: 22px 0 34px; }
+  .cta { font-size: .96rem; font-weight: 590; background: var(--leaf); color: #102e26; display: inline-flex; align-items: center; gap: 22px; border-radius: 40px; padding: 16px 24px 16px 26px; transition: background .2s, transform .2s; }
+  .cta:hover { background: #d0f5b9; transform: translateY(-2px); }
+  .scene { position: absolute; width: min(62%, 94vh); left: 76%; top: 49%; transform: translate(-50%,-50%); aspect-ratio: 1; pointer-events: none; }
+  .island {
+    position: absolute; inset: 0; opacity: 0; transform: scale(.96); transition: opacity .6s ease, transform .8s ease;
+    mask-image: radial-gradient(ellipse closest-side, black 74%, #000e 86%, transparent 100%);
+  }
+  .island.active { opacity: 1; transform: none; }
+  .island img { width: 100%; filter: saturate(1.08); }
+  .switcher:not([hidden]) { position: absolute; top: min(49% + min(29vw, 43vh), 100% - 88px); left: 76%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
+  .caption { text-align: center; min-width: 10.6rem; }
+  .name { font: 450 1.35rem/1.15 var(--serif); display: block; margin-top: 7px; }
+  .counter { display: block; color: var(--leaf); font: 550 .65rem/1.2 Inter,sans-serif; letter-spacing: .18em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  @media (max-width: 1000px) {
+    .summary { max-width: 19em; font-size: 1rem; }
+  }
+  @media (max-width: 800px), (max-aspect-ratio: 4/5) {
+    .hero::after { background: linear-gradient(#061c22e6, #08242b85 42%, #0b363918 65%, var(--night)); }
+    .stage { flex-direction: column; justify-content: center; padding-block: 110px 30px; min-height: 100svh; }
+    .intro { width: 100%; text-align: center; }
+    .eyebrow { justify-content: center; margin-bottom: 18px; font-size: .65rem; }
+    h1 { font-size: clamp(3rem, 13.45vw, 5.3rem); }
+    .summary { margin: 13px auto 20px; font-size: .96rem; max-width: 25em; text-wrap: balance; }
+    .cta { padding: 12px 19px; font-size: .88rem; gap: 12px; }
+    .scene { position: relative; left: auto; top: auto; transform: none; width: min(98vw, 56svh, 630px); margin-block: max(-48px, -5vw) max(-44px, -5vw); }
+    .switcher:not([hidden]) { position: relative; inset: auto; transform: none; }
+  }
+</style>

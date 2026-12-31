@@ -1,0 +1,17 @@
+---
+import Page from '../layouts/Page.astro';
+import { base } from '../site';
+---
+<Page title="Privacy — Terra" description="How Terra handles island saves, player names, friends, regional scores and optional notifications, and how this website is hosted.">
+  <h1>Privacy</h1>
+  <p>This page describes the current preview of Terra and this website.</p>
+  <h2>On your device</h2>
+  <p>Your islands, saved games, collections and preferences are kept on your device. Terra suggests a region based on your App Store country. You choose your region and player name.</p>
+  <h2>Online features</h2>
+  <p>For leaderboards and friends, Terra’s server keeps a player ID, username, region, friendships and game results, including the landscape, layout seed, stars, moves and completion time. Other players can see your profile, region and scores.</p>
+  <p>Terra uses Apple App Attest to verify requests. A recovery secret is stored in iCloud Keychain, with a verification value on the server. Removing the app does not delete this key or your online profile.</p>
+  <p>Notifications are optional. If enabled, the server receives a device notification token, installation identifier, language, time zone, app version and notification preferences. You can turn them off in Settings.</p>
+  <h2>This website</h2>
+  <p>This static site loads its images and fonts locally and does not add tracking, advertising or analytics. GitHub Pages hosts it and may log requests, including IP addresses. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
+  <p><a href={`${base}support/`}>Get support</a></p>
+</Page>

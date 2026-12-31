@@ -1,0 +1,15 @@
+---
+import Page from '../layouts/Page.astro';
+import { base, source } from '../site';
+---
+<Page title="Terra Support — Island Restoration Game Help" description="Get help with Terra’s restoration tools, saved islands and Journey on iPhone and iPad, or report a problem.">
+  <h1>Terra support</h1>
+  <h2>Where do I start?</h2>
+  <p>Place a wind turbine on rock, use a toxin scrubber nearby and irrigate the clean soil. Tap the objectives at the top of the screen to see what the island still needs.</p>
+  <h2>Where are my islands?</h2>
+  <p>Open My Islands to revisit a finished landscape. Saves are local to your device. Don’t delete the app to troubleshoot a connection problem.</p>
+  <h2>Report an issue</h2>
+  <p>Include your device model, system version and what happened. Reports are public, so leave out names, account details and sensitive screenshots.</p>
+  <p><a href={`${source}/issues/new`}>Report a problem on GitHub</a></p>
+  <p><a href={`${base}#faq`}>More questions about Terra</a></p>
+</Page>

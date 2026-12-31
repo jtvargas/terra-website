@@ -1,0 +1,99 @@
+---
+import Icon from './Icon.astro';
+import { gallery } from '../gallery';
+---
+<section class="panel" id="screenshots" aria-labelledby="gallery-title">
+  <div class="shell">
+    <div class="gallery-top">
+      <div>
+        <p class="eyebrow">Screenshots</p>
+        <h2 id="gallery-title">Inside <em>Terra.</em></h2>
+      </div>
+      <div class="controls" hidden>
+        <button class="circle" aria-label="Scroll screenshots left"><Icon name="prev" /></button>
+        <button class="circle" aria-label="Scroll screenshots right"><Icon name="next" /></button>
+      </div>
+    </div>
+    <div class="rail" tabindex="0" role="region" aria-label="iPhone screenshots">
+      {gallery.map(({image, title, alt}) => (
+        <a href={image.src} aria-label={`Enlarge: ${title}`}>
+          <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
+          <span>{title} <Icon name="expand" /></span>
+        </a>
+      ))}
+    </div>
+  </div>
+  <dialog aria-label="Screenshot viewer">
+    <form method="dialog"><button class="circle" aria-label="Close screenshot"><Icon name="close" /></button></form>
+    <div class="photo"></div>
+    <div class="controls">
+      <button class="circle" aria-label="Previous screenshot"><Icon name="prev" /></button>
+      <span aria-live="polite"></span>
+      <button class="circle" aria-label="Next screenshot"><Icon name="next" /></button>
+    </div>
+  </dialog>
+</section>
+<script>
+  const rail = document.querySelector<HTMLElement>('.rail')!;
+  const slides = [...rail.querySelectorAll('a')];
+  const controls = document.querySelector<HTMLElement>('.gallery-top .controls')!;
+  const [left, right] = controls.querySelectorAll('button');
+  controls.hidden = false;
+  const update = () => {
+    left.disabled = rail.scrollLeft <= 1;
+    right.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
+  };
+  rail.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(rail);
+  const move = (direction: number) => rail.scrollBy({ left: direction * (slides[1].offsetLeft - slides[0].offsetLeft) });
+  left.onclick = () => move(-1);
+  right.onclick = () => move(1);
+
+  const viewer = document.querySelector('dialog')!;
+  const [previous, next] = viewer.querySelectorAll('.controls button');
+  let selected = 0;
+  function show(index: number) {
+    selected = (index + slides.length) % slides.length;
+    const slide = slides[selected];
+    const image = slide.querySelector('img')!.cloneNode() as HTMLImageElement;
+    image.loading = 'eager';
+    viewer.querySelector('.photo')!.replaceChildren(image);
+    viewer.querySelector('span')!.textContent = slide.textContent;
+  }
+  slides.forEach((slide, index) => slide.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(index);
+    viewer.showModal();
+  }));
+  previous.addEventListener('click', () => show(selected - 1));
+  next.addEventListener('click', () => show(selected + 1));
+  viewer.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') show(selected - 1);
+    if (event.key === 'ArrowRight') show(selected + 1);
+  });
+  viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+</script>
+<style>
+  section { background: #0d2a2e; }
+  .gallery-top, a span, .controls:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .gallery-top { margin-bottom: 38px; align-items: end; }
+  .rail { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 84px)/4); gap: 28px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px; margin: -6px; scrollbar-width: none; }
+  .rail::-webkit-scrollbar { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .rail { scroll-behavior: smooth; } }
+  .rail a { scroll-snap-align: start; scroll-margin-left: 6px; }
+  .rail a:focus-visible { outline-offset: 2px; }
+  .rail img { width: 100%; border-radius: 13% / 6%; outline: 1px solid var(--line); }
+  a span { color: var(--muted); margin-top: 20px; font-size: .92rem; font-weight: 500; }
+  a:hover span { color: var(--leaf); }
+  :global(body:has(dialog[open])) { overflow: hidden; }
+  dialog { color: var(--ink); border: 0; padding: 0; background: none; width: 100%; height: 100%; max-width: none; max-height: none; }
+  dialog[open] { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 18px; }
+  dialog::backdrop { background: rgb(2 13 16 / 94%); }
+  dialog form { position: absolute; top: 16px; right: 18px; }
+  .photo :global(img) { height: min(76dvh, 175vw); width: auto; border-radius: 13% / 6%; }
+  dialog .controls { width: min(340px, 90vw); font-size: .92rem; }
+  @media (max-width: 1000px) { .rail { grid-auto-columns: calc((100% - 56px)/3); } }
+  @media (max-width: 740px) { .rail { grid-auto-columns: min(65vw, 270px); gap: 20px; } .circle { width: 40px; height: 40px; } .gallery-top { margin-bottom: 25px; } }
+  @media (max-width: 520px) { dialog[open] { padding-top: 45px; } .photo :global(img) { height: min(74dvh, 172vw); } }
+</style>
